@@ -1,0 +1,46 @@
+name: Build exact-board TR3000 SQM firmware
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tr3000-sqm-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare ephemeral Linux build runner
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gettext git \
+            libncurses-dev libssl-dev python3 python3-setuptools python3-pyelftools \
+            rsync swig unzip zlib1g-dev file wget curl libelf-dev device-tree-compiler \
+            libgmp-dev libmpc-dev libfuse-dev jq zstd
+          df -h .
+      - name: Compile and validate
+        env:
+          BUILD_OUTPUT_DIR: ${{ github.workspace }}/build
+        run: bash build.sh
+      - name: Package and check artifact size
+        run: |
+          target=build/openwrt/bin/targets/mediatek/filogic
+          tar -czf tr3000-v2-mod-sqm.tar.gz "$target"/*sysupgrade.bin \
+            "$target"/*.manifest "$target"/CUSTOM-SHA256SUMS "$target"/VALIDATION.txt \
+            "$target"/tr3000-v2-mod.metadata.json "$target"/custom.config \
+            "$target"/source-versions.json "$target"/resolved-feeds.txt \
+            "$target"/packages build/openwrt/bin/packages
+          test "$(stat -c %s tr3000-v2-mod-sqm.tar.gz)" -le 200000000
+      - name: Preserve firmware and exact-build packages
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tr3000-v2-mod-sqm-build
+          retention-days: 14
+          if-no-files-found: error
+          compression-level: 0
+          path: tr3000-v2-mod-sqm.tar.gz
