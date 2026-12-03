@@ -31,12 +31,15 @@ from pathlib import Path
 lines = set(Path('.config').read_text().splitlines())
 for option in ['TARGET_mediatek_filogic_DEVICE_cudy_tr3000-v2-mod','PACKAGE_luci-app-sqm',
                'PACKAGE_sqm-scripts','PACKAGE_kmod-sched-cake','PACKAGE_kmod-ifb',
-               'PACKAGE_tc-full','PACKAGE_luci-app-passwall','PACKAGE_haproxy','PACKAGE_xray-core']:
+               'PACKAGE_kmod-sched-ctinfo','PACKAGE_tc-full','PACKAGE_luci-app-passwall',
+               'PACKAGE_haproxy','PACKAGE_xray-core','PACKAGE_chinadns-ng',
+               'PACKAGE_iperf3','PACKAGE_tcpdump','PACKAGE_ethtool','PACKAGE_htop',
+               'PACKAGE_irqbalance','PACKAGE_luci-app-statistics']:
     if f'CONFIG_{option}=y' not in lines:
         raise SystemExit(f'Unresolved required configuration: {option}')
 PY
-make download -j4
-make -j2 V=s
+make download -j8
+make -j"$(nproc)" || make -j1 V=s
 python3 "$BUILD_SPEC_DIR/verify.py" "$BUILD_OUTPUT_DIR/openwrt"
 cp .config bin/targets/mediatek/filogic/custom.config
 cp "$BUILD_SPEC_DIR/versions.json" bin/targets/mediatek/filogic/source-versions.json

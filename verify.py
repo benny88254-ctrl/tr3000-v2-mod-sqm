@@ -41,7 +41,9 @@ if len(manifests) != 1:
     raise SystemExit('Exact-board manifest is missing or ambiguous')
 packages = {line.split()[0] for line in manifests[0].read_text().splitlines() if line.strip()}
 needed = {'luci-app-sqm','sqm-scripts','kmod-sched-cake','kmod-ifb',
-          'kmod-sched-core','tc-full','luci-app-passwall','xray-core','haproxy','chinadns-ng'}
+          'kmod-sched-core','kmod-sched-ctinfo','tc-full','luci-app-passwall',
+          'xray-core','haproxy','chinadns-ng','iperf3','tcpdump','ethtool',
+          'htop','irqbalance','luci-app-statistics'}
 if needed - packages:
     raise SystemExit(f'Missing packages: {sorted(needed-packages)}')
 checksum = hashlib.sha256(image.read_bytes()).hexdigest()

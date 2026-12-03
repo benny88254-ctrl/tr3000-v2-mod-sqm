@@ -11,18 +11,24 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Prepare ephemeral Linux build runner
+      - name: Free disk space
         run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/share/boost /usr/local/.ghcup /usr/local/lib/heroku \
+            /usr/local/share/chromium /usr/local/share/powershell
+          sudo docker image prune -a -f 2>/dev/null || true
+          echo "Available disk space:"
+          df -h .
+      - name: Install build dependencies
+        run: |
           sudo apt-get update
           sudo apt-get install -y build-essential clang flex bison g++ gawk gettext git \
             libncurses-dev libssl-dev python3 python3-setuptools python3-pyelftools \
             rsync swig unzip zlib1g-dev file wget curl libelf-dev device-tree-compiler \
             libgmp-dev libmpc-dev libfuse-dev jq zstd
-          df -h .
       - name: Compile and validate
         env:
           BUILD_OUTPUT_DIR: ${{ github.workspace }}/build
@@ -37,7 +43,7 @@ jobs:
             "$target"/packages build/openwrt/bin/packages
           test "$(stat -c %s tr3000-v2-mod-sqm.tar.gz)" -le 200000000
       - name: Preserve firmware and exact-build packages
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3607fa02 # v7.0.2
         with:
           name: tr3000-v2-mod-sqm-build
           retention-days: 14
